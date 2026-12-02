@@ -1,0 +1,44 @@
+{
+  "fps": 30,
+  "pad": 0.5,
+  "minSeconds": 2.0,
+  "lengthScale": 1.0,
+  "voice": "hi-IN-Pratham",
+  "scenes": [
+    {
+      "id": "01-hook",
+      "text": "Quantum entanglement: two particles linked across any distance.",
+      "caption": "Quantum entanglement: do particle doori par link"
+    },
+    {
+      "id": "02-effect",
+      "text": "When you measure one particle, the other instantly knows.",
+      "caption": "Ek particle measure karo, doosra jaan leta hai"
+    },
+    {
+      "id": "03-einstein",
+      "text": "Einstein called it 'spooky action at a distance'.",
+      "caption": "Einstein kaha 'door ki takat wali baat'"
+    },
+    {
+      "id": "04-experiment",
+      "text": "Bell test experiments confirmed entanglement is real.",
+      "caption": "Bell test experiments ne entanglement confirm kiya"
+    },
+    {
+      "id": "05-usage",
+      "text": "Quantum cryptography and quantum computing use this effect.",
+      "caption": "Quantum cryptography aur computing use karti hai"
+    },
+    {
+      "id": "06-summary",
+      "text": "Entanglement shows the deep connection in our universe.",
+      "caption": "Entanglement hamare universe ki deep connection dikhata hai"
+    },
+    {
+      "id": "07-cta",
+      "text": "Want to learn more? Check out quantum physics resources.",
+      "caption": "Seekhne chahte hain? Quantum physics resources dekho"
+    }
+  ]
+}

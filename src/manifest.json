@@ -1,0 +1,51 @@
+{
+  "fps": 30,
+  "pad": 0.5,
+  "engine": "piper",
+  "voice": "hi-IN-MadhurNeural",
+  "totalFrames": 2800,
+  "scenes": [
+    {
+      "id": "01-hook",
+      "seconds": 9.386,
+      "frames": 297,
+      "caption": "Quantum entanglement: do particle doori par link"
+    },
+    {
+      "id": "02-effect",
+      "seconds": 8.406,
+      "frames": 267,
+      "caption": "Ek particle measure karo, doosra jaan leta hai"
+    },
+    {
+      "id": "03-einstein",
+      "seconds": 12.691,
+      "frames": 396,
+      "caption": "Einstein kaha 'door ki takat wali baat'. Wo yaqeen nahi kartha."
+    },
+    {
+      "id": "04-experiment",
+      "seconds": 13.792,
+      "frames": 429,
+      "caption": "Bell test experiments ne entanglement confirm kiya detection loophole bhi close kiya"
+    },
+    {
+      "id": "05-usage",
+      "seconds": 14.567,
+      "frames": 452,
+      "caption": "Quantum cryptography aur computing use karti hai. Secure communication possible."
+    },
+    {
+      "id": "06-summary",
+      "seconds": 15.424,
+      "frames": 478,
+      "caption": "Entanglement hamare universe ki deep connection dikhata hai. Dooriyan farak lekin link tod nahi sakti."
+    },
+    {
+      "id": "07-cta",
+      "seconds": 15.546,
+      "frames": 481,
+      "caption": "Seekhne chahte hain? Quantum physics resources dekho. Superposition aur collapse bhi."
+    }
+  ]
+}

@@ -85,8 +85,9 @@ def main():
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     manifest_path = os.path.join(repo_root, "src", "manifest.json")
     out_dir = os.path.join(repo_root, "public", "video")
-    os.makedirs(out_dir, exist_ok=True)
-    out_mp4 = os.path.join(out_dir, "silent.mp4")
+    frames_dir = os.path.join(out_dir, "frames")
+    os.makedirs(frames_dir, exist_ok=True)
+    frame_pattern = os.path.join(frames_dir, "frame_")
 
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
@@ -217,14 +218,11 @@ def main():
     scene.frame_start = 1
     scene.frame_end = total_frames
 
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
-    scene.render.ffmpeg.ffmpeg_preset = "FAST"
-    scene.render.filepath = out_mp4
+    scene.render.image_settings.file_format = "JPEG"
+    scene.render.image_settings.quality = 92
+    scene.render.filepath = frame_pattern
 
-    print(f"Rendering {total_frames} frames at {fps} fps to {out_mp4}...")
+    print(f"Rendering {total_frames} frames at {fps} fps to {frames_dir}...")
     bpy.ops.render.render(animation=True)
     print("Blender render complete.")
 

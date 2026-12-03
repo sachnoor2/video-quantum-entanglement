@@ -39,6 +39,7 @@ jobs:
           $blenderExe = Get-ChildItem "C:\Program Files\Blender Foundation" -Filter "blender.exe" -Recurse | Select-Object -First 1 -ExpandProperty FullName
           if (-not $blenderExe) { throw "blender.exe not found after installation" }
           & $blenderExe --background --python scripts/render_blender.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/mux_audio.py
 
       - name: Upload artifact

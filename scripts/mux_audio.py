@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 
@@ -7,7 +8,7 @@ import tempfile
 def main():
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     manifest_path = os.path.join(repo_root, "src", "manifest.json")
-    silent_mp4 = os.path.join(repo_root, "public", "video", "silent.mp4")
+    frames_dir = os.path.join(repo_root, "public", "video", "frames")
     final_mp4 = os.path.join(repo_root, "public", "video", "quantum-entanglement.mp4")
 
     with open(manifest_path, "r", encoding="utf-8") as f:
@@ -55,28 +56,39 @@ def main():
             check=True,
         )
 
+        frame_input = os.path.join(frames_dir, "frame_%04d.jpg")
         subprocess.run(
             [
                 "ffmpeg",
                 "-y",
+                "-framerate",
+                str(fps),
                 "-i",
-                silent_mp4,
+                frame_input,
                 "-i",
                 full_wav,
                 "-c:v",
-                "copy",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-crf",
+                "20",
+                "-preset",
+                "fast",
                 "-c:a",
                 "aac",
                 "-b:a",
                 "192k",
+                "-movflags",
+                "+faststart",
                 "-shortest",
                 final_mp4,
             ],
             check=True,
         )
 
-    if os.path.exists(silent_mp4):
-        os.remove(silent_mp4)
+    if os.path.exists(frames_dir):
+        shutil.rmtree(frames_dir)
     print(f"Created final video: {final_mp4}")
 
 

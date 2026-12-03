@@ -10,17 +10,40 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO_DIR = os.path.join(ROOT, "public", "audio")
 VOICE = "hi-IN-MadhurNeural"
 
+# The edge-tts service occasionally closes the websocket (close code 1006) before
+# any audio arrives. That is transient, so retry the same scene a few times with
+# backoff before failing the whole render.
+ATTEMPTS = 5
+BACKOFF_SECONDS = [5, 15, 30, 60]
 
-def synth(text: str, out_mp3: str) -> None:
+
+def synth_once(text: str, out_mp3: str) -> None:
     import edge_tts
 
     communicate = edge_tts.Communicate(text, VOICE, rate="-4%", pitch="-2Hz")
     asyncio.run(communicate.save(out_mp3))
+
+
+def synth(text: str, out_mp3: str) -> None:
+    last_error = None
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            synth_once(text, out_mp3)
+            return
+        except Exception as exc:  # edge_tts raises several connection errors
+            last_error = exc
+            print(f"tts attempt {attempt}/{ATTEMPTS} failed: {exc}", flush=True)
+            if attempt < ATTEMPTS:
+                delay = BACKOFF_SECONDS[min(attempt - 1, len(BACKOFF_SECONDS) - 1)]
+                print(f"retrying in {delay}s", flush=True)
+                time.sleep(delay)
+    raise RuntimeError(f"TTS failed after {ATTEMPTS} attempts: {last_error}")
 
 
 def run(cmd):

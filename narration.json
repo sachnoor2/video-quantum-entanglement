@@ -2,42 +2,42 @@
   "fps": 30,
   "pad": 0.5,
   "minSeconds": 5.0,
-  "lengthScale": 1.7,
-  "voice": "hi-IN-MadhurNeural",
+  "lengthScale": 1.0,
+  "voice": "hi_IN-pratham-medium",
   "scenes": [
     {
       "id": "01-hook",
-      "text": "Quantum entanglement: two particles linked across any distance.",
+      "text": "क्वांटम एंटैंगलमेंट: दो कण, किसी भी दूरी पर आपस में जुड़े हुए।",
       "caption": "Quantum entanglement: do particle doori par link"
     },
     {
       "id": "02-effect",
-      "text": "When you measure one particle, the other instantly knows.",
+      "text": "जब आप एक कण को मापते हैं, तो दूसरा उसी पल में जान जाता है।",
       "caption": "Ek particle measure karo, doosra jaan leta hai"
     },
     {
       "id": "03-einstein",
-      "text": "Einstein called it 'spooky action at a distance'. He didn't believe it was real.",
-      "caption": "Einstein kaha 'door ki takat wali baat'. Wo yaqeen nahi kartha."
+      "text": "आइंस्टीन ने इसे 'दूर से होने वाली भूतिया क्रिया' कहा था। उन्हें यकीन नहीं था कि यह सच हो सकती है।",
+      "caption": "Einstein kahaa 'door ki takat wali baat'. Wo yaqeen nahi kartha"
     },
     {
       "id": "04-experiment",
-      "text": "Bell test experiments confirmed entanglement is real. They closed the detection loophole.",
+      "text": "बेल के प्रयोगों ने साबित किया: एंटैंगलमेंट असली है। उन्होंने डिटेक्शन लूपहोल बंद कर दिया।",
       "caption": "Bell test experiments ne entanglement confirm kiya detection loophole bhi close kiya"
     },
     {
       "id": "05-usage",
-      "text": "Quantum cryptography and quantum computing use this effect. Secure communication is possible.",
+      "text": "क्वांटम क्रिप्टोग्राफी और क्वांटम कंप्यूटिंग इस असर का इस्तेमाल करते हैं। सुरक्षित संचार मुमकिन है।",
       "caption": "Quantum cryptography aur computing use karti hai. Secure communication possible."
     },
     {
       "id": "06-summary",
-      "text": "Entanglement shows the deep connection in our universe. Distance may separate but cannot break the link.",
+      "text": "एंटैंगलमेंट ब्रह्मांड का गहरा जुड़ाव दिखाता है। दूरी अलग कर सकती है, पर जुड़ाव को नहीं तोड़ सकती।",
       "caption": "Entanglement hamare universe ki deep connection dikhata hai. Dooriyan farak lekin link tod nahi sakti."
     },
     {
       "id": "07-cta",
-      "text": "Want to learn more? Check out quantum physics resources. Superposition and collapse too.",
+      "text": "और जानना है? क्वांटम फिजिक्स के संसाधन देखिए। सुपरपोज़िशन और कोलैप्स भी।",
       "caption": "Seekhne chahte hain? Quantum physics resources dekho. Superposition aur collapse bhi."
     }
   ]

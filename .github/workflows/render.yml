@@ -36,7 +36,10 @@ jobs:
       - name: Render video with Blender
         run: |
           choco install blender -y --no-progress
-          blender --background --python scripts/render_blender.py
+          $blenderExe = Get-ChildItem "C:\Program Files\Blender Foundation" -Filter "blender.exe" -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $blenderExe) { throw "blender.exe not found after installation" }
+          & $blenderExe --background --python scripts/render_blender.py
+          python scripts/mux_audio.py
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

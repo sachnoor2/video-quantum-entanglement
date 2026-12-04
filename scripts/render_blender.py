@@ -4,6 +4,18 @@ import os
 import sys
 import bpy
 
+def frame_range():
+    """Optional CLI range so the workflow can split the render across jobs."""
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    start = end = None
+    for i, a in enumerate(args):
+        if a == "--frames-from":
+            start = int(args[i + 1])
+        elif a == "--frames-to":
+            end = int(args[i + 1])
+    return start, end
+
+
 
 def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -215,8 +227,12 @@ def main():
     scene.render.resolution_y = 720
     scene.render.resolution_percentage = 100
     scene.render.fps = fps
-    scene.frame_start = 1
-    scene.frame_end = total_frames
+    start_frame, end_frame = frame_range()
+    scene.frame_start = max(1, start_frame or 1)
+    scene.frame_end = min(end_frame or total_frames, total_frames)
+    if scene.frame_end < scene.frame_start:
+        print("No frames in this chunk; nothing to render.")
+        return
 
     scene.render.image_settings.file_format = "JPEG"
     scene.render.image_settings.quality = 92

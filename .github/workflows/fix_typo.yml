@@ -1,4 +1,4 @@
-name: Fix render_blender typo
+name: Fix render_blender corruptions
 
 on: workflow_dispatch
 
@@ -10,11 +10,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix 0.04*} typo
+      - name: Repair render_blender.py
         run: |
-          sed -i 's/0\.04\*}/0.04)}/g' scripts/render_blender.py
-          python3 -c "import ast; ast.parse(open('scripts/render_blender.py').read()); print('syntax ok')"
+          python3 - <<'PY'
+          p = 'scripts/render_blender.py'
+          s = open(p).read()
+          s = s.replace('return objJ', 'return obj')
+          s = s.replace('0.04*}', '0.04)')
+          s = s.replace('scene.camera = cam_obj_obj', 'scene.camera = cam_obj')
+          s = s.replace('scene.cycles.device = "CQU"', 'scene.cycles.device = "CPU"')
+          s = s.replace('total_frames)\\n    if scene.frame_end', 'total_frames)\n    if scene.frame_end')
+          s = s.replace('formats_dir', 'frames_dir')
+          open(p, 'w').write(s)
+          import ast; ast.parse(s); print('syntax ok')
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scripts/render_blender.py
-          if git diff --cached --quiet; then echo "no changes"; else git commit -m "fix: correct 0.04*} typo in render_blender.py" && git push; fi
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "fix: repair corruptions in render_blender.py" && git push; fi

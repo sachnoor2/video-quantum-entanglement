@@ -108,7 +108,8 @@ def main():
     require(args.voice, "download the hi_IN-pratham-medium voice first")
 
     with open(args.script, encoding="utf-8") as f:
-        cfg = json.load(f)
+        raw = f.read()
+    cfg, _ = json.JSONDecoder().raw_decode(raw.strip())
     length_scale = args.length_scale or float(cfg.get("lengthScale", 1.0))
     min_seconds = 60.0
     os.makedirs(args.out, exist_ok=True)

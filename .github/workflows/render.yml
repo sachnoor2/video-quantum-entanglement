@@ -1,11 +1,5 @@
 name: Render Quantum Entanglement Video
 
-# The whole render (TTS + Blender + mux) takes roughly 15 minutes, far inside
-# GitHub's 6-hour per-JOB limit, so it stays one job. The finished MP4 is
-# committed back into the repository (public/video/) because artifact uploads
-# have been failing on this repo; the artifact step is kept as a best-effort
-# extra and no longer decides whether the run succeeds.
-
 on:
   push:
     branches: [main]
@@ -16,14 +10,12 @@ on:
 permissions:
   contents: write
 
-env:
-  CHUNKS: 1
-
 jobs:
-  render:
+  tts:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
-
+    timeout-minutes: 60
+    outputs:
+      matrix: ${{ steps.chunks.outputs.matrix }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,10 +25,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install ffmpeg and Blender libraries
+      - name: Install ffmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libice6
+          sudo apt-get install -y ffmpeg
 
       - name: Install Piper and the Hindi voice
         run: |
@@ -54,25 +46,149 @@ jobs:
       - name: Build manifest
         run: python scripts/build_manifest.py
 
+      - name: Compute render chunks
+        id: chunks
+        run: |
+          python - <<'PY'
+          import json, os
+          m = json.load(open('src/manifest.json'))
+          chunks = {"include": []}
+          start = 1
+          for i, sc in enumerate(m['scenes']):
+              end = start + int(sc['frames']) - 1
+              chunks["include"].append({"chunk": i, "start": start, "end": end})
+              start = end + 1
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write("matrix=" + json.dumps(chunks) + "\n")
+          PY
+
+      - name: Upload TTS outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-outputs
+          path: |
+            public/audio
+            src/manifest.json
+          if-no-files-found: error
+          retention-days: 5
+
+  render:
+    needs: tts
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.tts.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg and Blender libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libice6
+
       - name: Download Blender
         run: |
           curl -fsSL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.1-linux-x64.tar.xz
           tar -xf blender.tar.xz
           echo "$PWD/blender-4.2.1-linux-x64" >> "$GITHUB_PATH"
 
-      - name: Render with Blender
-        run: blender --background --python scripts/render_blender.py
+      - name: Download TTS outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: tts-outputs
+          path: .
 
-      - name: Mux frames and narration into the video
-        run: python scripts/mux_audio.py
-
-      - name: Show what was produced
+      - name: Render chunk ${{ matrix.chunk }}
         run: |
-          ls -lh public/video
-          du -sh public/video
-          find public/video/frames -name 'frame_*.jpg' | wc -l
+          blender --background --python scripts/render_blender.py -- --frames-from ${{ matrix.start }} --frames-to ${{ matrix.end }}
 
-      - name: Prepare a compact copy for email
+      - name: Encode chunk to video segment
+        run: |
+          mkdir -p public/video
+          ffmpeg -y -hide_banner -loglevel error \
+            -framerate 30 -start_number ${{ matrix.start }} \
+            -i public/video/frames/frame_%04d.jpg \
+            -c:v libx264 -preset medium -crf 23 -pix_fmt yuv420p -r 30 \
+            public/video/segment_${{ matrix.chunk }}.mp4
+
+      - name: Upload segment
+        uses: actions/upload-artifact@v4
+        with:
+          name: segment-${{ matrix.chunk }}
+          path: public/video/segment_${{ matrix.chunk }}.mp4
+          if-no-files-found: error
+          retention-days: 5
+
+  assemble:
+    needs: [tts, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Download TTS outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: tts-outputs
+          path: .
+
+      - name: Download all segments
+        uses: actions/download-artifact@v4
+        with:
+          pattern: segment-*
+          path: public/video
+          merge-multiple: true
+
+      - name: Concatenate video segments
+        run: |
+          set -euo pipefail
+          cd public/video
+          : > concat.txt
+          for f in $(ls segment_*.mp4 | sort -V); do
+            echo "file '$PWD/$f'" >> concat.txt
+          done
+          ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i concat.txt -c:v libx264 -pix_fmt yuv420p video_only.mp4
+          rm -f concat.txt
+
+      - name: Concatenate narration audio
+        run: |
+          set -euo pipefail
+          cd public/audio
+          : > concat.txt
+          for f in $(ls *.wav | sort -V); do
+            echo "file '$PWD/$f'" >> concat.txt
+          done
+          ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i concat.txt -c copy narration.wav
+          rm -f concat.txt
+
+      - name: Mux video and audio
+        run: |
+          set -euo pipefail
+          ffmpeg -y -hide_banner -loglevel error \
+            -i public/video/video_only.mp4 \
+            -i public/audio/narration.wav \
+            -c:v copy -c:a aac -shortest \
+            public/video/quantum-entanglement.mp4
+
+      - name: Prepare compact copy
         run: |
           ffmpeg -y -i public/video/quantum-entanglement.mp4 \
             -c:v libx264 -crf 30 -preset medium -c:a aac -b:a 128k \
@@ -88,7 +204,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 5
 
-      - name: Commit the rendered video to the repository
+      - name: Commit rendered video
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"

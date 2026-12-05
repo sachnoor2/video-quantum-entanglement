@@ -57,7 +57,7 @@ def create_ring(name, location, radius, material):
     obj = bpy.context.active_object
     obj.name = name
     obj.data.materials.append(material)
-    return objJ
+    return obj
 def create_text(name, body, location, size, material):
     bpy.ops.object.text_add(location=location)
     obj = bpy.context.active_object
@@ -91,10 +91,10 @@ PRESETS = [
     {"cam": (6.0, -6.0, 2.2), "rot": (1.35, 0.0, 0.95), "sep": 3.2, "bob": 0.25, "speed": 0.7, "beam": True, "nodes": False, "bg": (0.02, 0.01, 0.05)},
     {"cam": (-6.0, -5.0, 2.8), "rot": (1.25, 0.0, -1.0), "sep": 2.0, "bob": 0.4, "speed": 0.4, "beam": True, "nodes": False, "bg": (0.015, 0.02, 0.045)},
     {"cam": (0.0, 0.0, 11.0), "rot": (0.0, 0.0, 0.0), "sep": 4.0, "bob": 0.15, "speed": 0.9, "beam": True, "nodes": False, "bg": (0.005, 0.01, 0.03)},
-    {"cam": (8.0, 0.0, 1.0), "rot": (1.55, 0.0, 1.57), "sep": 2.6, "bob": 0.3, "speed": 0.6, "beam": True, "nodes": False, "bg": (0.02, 0.018, 0.04*},
+    {"cam": (8.0, 0.0, 1.0), "rot": (1.55, 0.0, 1.57), "sep": 2.6, "bob": 0.3, "speed": 0.6, "beam": True, "nodes": False, "bg": (0.02, 0.018, 0.04)},
     {"cam": (0.0, -9.0, 0.5), "rot": (1.5, 0.0, 0.0), "sep": 2.2, "bob": 0.2, "speed": 0.55, "beam": True, "nodes": True, "bg": (0.01, 0.02, 0.05)},
     {"cam": (-7.0, -4.0, 3.0), "rot": (1.2, 0.0, -1.1), "sep": 3.0, "bob": 0.35, "speed": 0.8, "beam": True, "nodes": True, "bg": (0.018, 0.012, 0.045)},
-    {"cam": (0.0, -8.0, 4.0), "rot": (1.1, 0.0, 0.0), "sep": 2.8, "bob": 0.25, "speed": 0.45, "beam": False, "nodes": True, "bg": (0.012, 0.018, 0.04*},
+    {"cam": (0.0, -8.0, 4.0), "rot": (1.1, 0.0, 0.0), "sep": 2.8, "bob": 0.25, "speed": 0.45, "beam": False, "nodes": True, "bg": (0.012, 0.018, 0.04)},
     {"cam": (5.0, -7.0, 2.0), "rot": (1.3, 0.0, 0.8), "sep": 3.4, "bob": 0.3, "speed": 0.65, "beam": True, "nodes": False, "bg": (0.016, 0.014, 0.042)},
     {"cam": (0.0, -10.5, 0.8), "rot": (1.52, 0.0, 0.0), "sep": 2.3, "bob": 0.3, "speed": 0.5, "beam": True, "nodes": False, "bg": (0.01, 0.015, 0.035)},
     ]
@@ -132,7 +132,7 @@ def main():
     scene.collection.objects.link(cam_obj)
     cam_obj.location = (0.0, -10.0, 0.6)
     cam_obj.rotation_euler = (1.52, 0.0, 0.0)
-    scene.camera = cam_obj_obj
+    scene.camera = cam_obj
 
     # Materials
     mat_cyan = make_emission_material("CyanParticle", (0.1, 0.85, 1.0), strength=6.0)
@@ -269,7 +269,7 @@ def main():
 
     # Render settings
     scene.render.engine = "CYCLES"
-    scene.cycles.device = "CQU"
+    scene.cycles.device = "CPU"
     scene.cycles.samples = 4
     scene.cycles.use_adaptive_sampling = False
     scene.cycles.use_denoising = False
@@ -286,14 +286,15 @@ def main():
     scene.render.fps = fps
     start_frame, end_frame = frame_range()
     scene.frame_start = max(1, start_frame or 1)
-    scene.frame_end = min(end_frame or total_frames, total_frames)\n    if scene.frame_end < scene.frame_start:
+    scene.frame_end = min(end_frame or total_frames, total_frames)
+    if scene.frame_end < scene.frame_start:
         print("No frames in this chunk; nothing to render.")
         return
     scene.render.image_settings.file_format = "JPEG"
     scene.render.image_settings.quality = 95
     scene.render.filepath = frame_pattern
 
-    print(f"Rendering {total_frames} frames at {fps} fps to {formats_dir}...")
+    print(f"Rendering {total_frames} frames at {fps} fps to {frames_dir}...")
     bpy.ops.render.render(animation=True)
     print("Blender render complete.")
 

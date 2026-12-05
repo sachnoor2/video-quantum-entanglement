@@ -16,7 +16,7 @@ jobs:
           p = 'scripts/render_blender.py'
           s = open(p).read()
           s = s.replace('return objJ', 'return obj')
-          s = s.replace('0.04*}', '0.04)')
+          s = s.replace('0.04*}', '0.04)}')
           s = s.replace('scene.camera = cam_obj_obj', 'scene.camera = cam_obj')
           s = s.replace('scene.cycles.device = "CQU"', 'scene.cycles.device = "CPU"')
           s = s.replace('total_frames)\\n    if scene.frame_end', 'total_frames)\n    if scene.frame_end')

@@ -17,7 +17,8 @@ def probe_seconds(path: str) -> float:
 
 def main():
     with open(os.path.join(ROOT, "narration.json"), encoding="utf-8") as f:
-        narration = json.load(f)
+        raw = f.read()
+    narration, _ = json.JSONDecoder().raw_decode(raw.strip())
 
     fps = int(narration["fps"])
     pad = float(narration.get("pad", 0))

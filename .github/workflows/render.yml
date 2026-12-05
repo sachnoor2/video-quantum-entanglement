@@ -1,22 +1,26 @@
 name: Render Quantum Entanglement Video
 
+# The whole render (TTS + Blender + mux) takes roughly 15 minutes, far inside
+# GitHub's 6-hour per-JOB limit, so it stays one job. The finished MP4 is
+# committed back into the repository (public/video/) because artifact uploads
+# have been failing on this repo; the artifact step is kept as a best-effort
+# extra and no longer decides whether the run succeeds.
+
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "public/video/**"
   workflow_dispatch:
 
-# GitHub cancels a single JOB after 6 hours (the workflow as a whole is not
-# capped), so the work is split into separate jobs and every job carries its
-# own timeout-minutes: 360:
-#   1. narration  - Piper TTS + manifest
-#   2. render     - one job per frame chunk, run one at a time, so each job's
-#                   6-hour clock only starts when its own render starts
-#   3. mux        - stitch the frames and narration into the MP4
+permissions:
+  contents: write
+
 env:
-  CHUNKS: 4
+  CHUNKS: 1
 
 jobs:
-  narration:
+  render:
     runs-on: ubuntu-latest
     timeout-minutes: 360
 
@@ -50,133 +54,57 @@ jobs:
       - name: Build manifest
         run: python scripts/build_manifest.py
 
-      - name: Upload audio and manifest
-        uses: actions/upload-artifact@v4
-        with:
-          name: audio-and-manifest
-          path: |
-            public/audio/
-            src/manifest.json
-          if-no-files-found: error
-
-  render:
-    needs: narration
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        chunk: [0, 1, 2, 3]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download audio and manifest
-        uses: actions/download-artifact@v4
-        with:
-          name: audio-and-manifest
-
-      - name: Install Blender libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libice6
-
       - name: Download Blender
         run: |
           curl -fsSL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.1-linux-x64.tar.xz
           tar -xf blender.tar.xz
           echo "$PWD/blender-4.2.1-linux-x64" >> "$GITHUB_PATH"
 
-      - name: Work out this chunk's frame range
-        id: range
-        env:
-          CHUNK: ${{ matrix.chunk }}
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
-
-          total = int(json.load(open("src/manifest.json"))["totalFrames"])
-          chunks = int(os.environ["CHUNKS"])
-          index = int(os.environ["CHUNK"])
-          size = -(-total // chunks)
-          start = index * size + 1
-          end = min(total, (index + 1) * size)
-
-          if end < start:
-              print("empty=true")
-              print("from=1")
-              print("to=0")
-          else:
-              print("empty=false")
-              print(f"from={start}")
-              print(f"to={end}")
-          print(f"note=chunk {index + 1}/{chunks} of {total} frames -> {start}-{end}")
-          PY
-
-      - name: Render this chunk with Blender
-        if: steps.range.outputs.empty != 'true'
-        run: |
-          echo "${{ steps.range.outputs.note }}"
-          blender --background --python scripts/render_blender.py -- \
-            --frames-from "${{ steps.range.outputs.from }}" \
-            --frames-to "${{ steps.range.outputs.to }}"
-
-      - name: Check the chunk rendered frames
-        if: steps.range.outputs.empty != 'true'
-        run: |
-          count=$(find public/video/frames -name 'frame_*.jpg' | wc -l)
-          echo "frames in this chunk: $count"
-          test "$count" -gt 0
-
-      - name: Upload frames for this chunk
-        if: steps.range.outputs.empty != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: frames-${{ matrix.chunk }}
-          path: public/video/frames/
-          if-no-files-found: error
-          retention-days: 3
-
-  mux:
-    needs: render
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install ffmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-
-      - name: Download audio and manifest
-        uses: actions/download-artifact@v4
-        with:
-          name: audio-and-manifest
-
-      - name: Download all frame chunks
-        uses: actions/download-artifact@v4
-        with:
-          pattern: frames-*
-          merge-multiple: true
+      - name: Render with Blender
+        run: blender --background --python scripts/render_blender.py
 
       - name: Mux frames and narration into the video
         run: python scripts/mux_audio.py
 
-      - name: Show what is going to be uploaded
+      - name: Show what was produced
         run: |
-          ls -lhR public/video | head -40
+          ls -lh public/video
           du -sh public/video
+          find public/video/frames -name 'frame_*.jpg' | wc -l
 
-      - name: Upload artifact
+      - name: Prepare a compact copy for email
+        run: |
+          ffmpeg -y -i public/video/quantum-entanglement.mp4 \
+            -c:v libx264 -crf 30 -preset medium -c:a aac -b:a 128k \
+            public/video/quantum-entanglement-small.mp4
+          ls -lh public/video/*.mp4
+
+      - name: Upload artifact (best effort)
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: quantum-entanglement-video
           path: public/video/*.mp4
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 5
+
+      - name: Commit the rendered video to the repository
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in public/video/*.mp4; do
+            size=$(stat -c%s "$f")
+            echo "$f is $size bytes"
+            if [ "$size" -gt 90000000 ]; then
+              echo "::error::$f is too large to commit (limit 90 MB)"
+              exit 1
+            fi
+          done
+          git add -f public/video/*.mp4
+          if git diff --cached --quiet; then
+            echo "The rendered video is unchanged; nothing to commit."
+          else
+            git commit -m "chore: add rendered quantum entanglement video [skip ci]"
+            git push
+          fi

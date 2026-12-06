@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  workflows: write
   actions: read
 
 jobs:
@@ -17,6 +18,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -35,7 +38,7 @@ jobs:
             echo "Nothing to commit"
           else
             git commit -m "fix: camera-parent captions so they stay flat and on screen [skip ci]"
-            git push
+            git push origin HEAD:main
           fi
 
       - name: Install Blender libraries

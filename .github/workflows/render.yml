@@ -1,10 +1,6 @@
 name: Render Quantum Entanglement Video
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "public/video/**"
   workflow_dispatch:
 
 permissions:
@@ -200,27 +196,21 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: quantum-entanglement-video
-          path: public/video/*.mp4
+          path: public/video/quantum-entanglement.mp4
           if-no-files-found: warn
           retention-days: 5
 
-      - name: Commit rendered video
+      - name: Publish full-quality video to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in public/video/*.mp4; do
-            size=$(stat -c%s "$f")
-            echo "$f is $size bytes"
-            if [ "$size" -gt 90000000 ]; then
-              echo "::error::$f is too large to commit (limit 90 MB)"
-              exit 1
-            fi
-          done
-          git add -f public/video/*.mp4
-          if git diff --cached --quiet; then
-            echo "The rendered video is unchanged; nothing to commit."
+          if gh release view video-v1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload video-v1 public/video/quantum-entanglement.mp4 --clobber --repo "$GITHUB_REPOSITORY"
           else
-            git commit -m "chore: add rendered quantum entanglement video [skip ci]"
-            git push
+            gh release create video-v1 public/video/quantum-entanglement.mp4 \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Quantum Entanglement - full-quality 1080p (10 min)" \
+              --notes "Full-quality 1920x1080 render, 10:05, Hinglish narration (Piper hi_IN-pratham-medium)."
           fi
+          echo "Asset: https://github.com/$GITHUB_REPOSITORY/releases/download/video-v1/quantum-entanglement.mp4"

@@ -66,9 +66,16 @@ def create_text(name, body, location, size, material):
     obj.data.size = size
     obj.data.align_x = "CENTER"
     obj.data.align_y = "CENTER"
-    obj.rotation_euler = (math.pi / 2, 0, 0)
     obj.data.materials.append(material)
     return obj
+
+def attach_overlay_text(obj, camera, local_location):
+    """Parent text to the camera so it stays flat and fully on screen."""
+    obj.parent = camera
+    obj.location = local_location
+    obj.rotation_euler = (0.0, 0.0, 0.0)
+    obj.scale = (1.0, 1.0, 1.0)
+
 
 def wrap_caption(text, max_chars=46):
     words = text.split()
@@ -167,8 +174,10 @@ def main():
         n = create_sphere(f"Node_{i}", (math.cos(ang) * 3.6, 1.5, math.sin(ang) * 3.6 + 0.5), 0.18, mat_node)
         nodes.append(n)
 
-    title_obj = create_text("Title", "QUANTUM ENTANGLEMENT", (0.0, 0.0, 3.0), 0.38, mat_title)
-    caption_obj = create_text("Caption", "", (0.0, 0.0, -1.6), 0.26, mat_text)
+    title_obj = create_text("Title", "QUANTUM ENTANGLEMENT", (0.0, 0.0, 0.0), 0.19, mat_title)
+    caption_obj = create_text("Caption", "", (0.0, 0.0, 0.0), 0.115, mat_text)
+    attach_overlay_text(title_obj, cam_obj, (0.0, 0.85, -5.0))
+    attach_overlay_text(caption_obj, cam_obj, (0.0, -0.62, -5.0))
 
     # Frame -> scene mapping
     frame_ranges = []

@@ -16,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download rendered video artifact
         uses: actions/download-artifact@v4
         with:
@@ -34,10 +37,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if gh release view video-v1 >/dev/null 2>&1; then
-            gh release upload video-v1 dl/quantum-entanglement.mp4 --clobber
+          if gh release view video-v1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload video-v1 dl/quantum-entanglement.mp4 --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create video-v1 dl/quantum-entanglement.mp4 \
+              --repo "$GITHUB_REPOSITORY" \
               --title "Quantum Entanglement - full-quality 1080p (10 min)" \
               --notes "Full-quality 1920x1080 render, 10:05, Hinglish narration (Piper hi_IN-pratham-medium)."
           fi

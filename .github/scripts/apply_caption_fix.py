@@ -40,19 +40,3 @@ else:
 
     script.write_text(src)
     print("render script patched")
-
-workflow = pathlib.Path(".github/workflows/render.yml")
-wf = workflow.read_text()
-old_on = '''on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "public/video/**"
-  workflow_dispatch:'''
-new_on = '''on:
-  workflow_dispatch:'''
-if old_on in wf:
-    workflow.write_text(wf.replace(old_on, new_on, 1))
-    print("render workflow set to manual only")
-else:
-    print("render workflow trigger unchanged")
